@@ -1,0 +1,74 @@
+# PriceWise configuration — single source of truth for the pipeline.
+# Every value can be overridden by an environment variable prefixed with
+# PRICEWISE_ (nested keys use "__", e.g. PRICEWISE_MODEL__CV_FOLDS=3).
+
+seed: 42
+log_level: INFO
+
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  models: models
+  reports: reports
+  figures: reports/figures
+
+data:
+  target: SalePrice
+  raw_filename: house_prices.csv
+  test_size: 0.2
+  synthetic_n_samples: 2000
+  # Kaggle competition slug used for the real dataset download.
+  kaggle_competition: house-prices-advanced-regression-techniques
+
+# Raw input feature contract. Engineered features (TotalSF, HouseAge, ...) are
+# derived from these inside the modeling pipeline, so they are NOT listed here.
+features:
+  numeric:
+    - OverallQual
+    - OverallCond
+    - GrLivArea
+    - TotalBsmtSF
+    - GarageArea
+    - GarageCars
+    - LotArea
+    - BedroomAbvGr
+    - FullBath
+    - HalfBath
+    - TotRmsAbvGrd
+    - Fireplaces
+    - YearBuilt
+    - YearRemodAdd
+    - YrSold
+  categorical:
+    - Neighborhood
+    - HouseStyle
+    - BldgType
+    - ExterQual
+    - KitchenQual
+    - CentralAir
+    - SaleCondition
+
+model:
+  cv_folds: 5
+  search_iter: 25                       # RandomizedSearchCV iterations for the winner
+  scoring: neg_root_mean_squared_error  # sklearn scoring string (CV selection metric)
+  log_target: true                      # log1p(SalePrice) via TransformedTargetRegressor
+  candidates:                           # models from the registry to compare
+    - linear_regression
+    - ridge
+    - lasso
+    - elastic_net
+    - random_forest
+    - hist_gradient_boosting
+    - xgboost                           # auto-skipped if xgboost is not installed
+
+mlflow:
+  enabled: true
+  # SQLite backend (modern MLflow deprecates the bare file store).
+  # View runs with: mlflow ui --backend-store-uri sqlite:///mlflow.db
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: pricewise
+
+api:
+  model_path: models/pipeline.joblib
+  metadata_path: models/model_card.json

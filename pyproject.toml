@@ -1,0 +1,136 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pricewise"
+version = "0.1.0"
+description = "End-to-end, production-grade house price prediction (regression) with an MLOps workflow."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "amunim12" }]
+keywords = ["machine-learning", "regression", "house-prices", "mlops", "scikit-learn"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn>=1.4",
+    "scipy",
+    "matplotlib",
+    "seaborn",
+    "joblib",
+    "pyyaml",
+    "pydantic>=2",
+    "pydantic-settings",
+    "typer>=0.12",
+    "rich",
+]
+
+[project.optional-dependencies]
+serve = [
+    "fastapi",
+    "uvicorn[standard]",
+    "streamlit",
+    "httpx",
+]
+tracking = [
+    "mlflow",
+]
+boost = [
+    "xgboost",
+]
+notebook = [
+    "jupyter",
+    "ipykernel",
+    "nbconvert",
+]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "mypy",
+    "types-PyYAML",
+    "pandas-stubs",
+    "pre-commit",
+]
+
+[project.scripts]
+pricewise = "pricewise.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/amunim12/pricewise"
+Repository = "https://github.com/amunim12/pricewise"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pricewise"]
+
+# ----------------------------------------------------------------------------
+# Tooling
+# ----------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+# Exploratory notebooks intentionally use mid-cell imports and narrative ordering.
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",        # pycodestyle
+    "F",             # pyflakes
+    "I",             # isort
+    "UP",            # pyupgrade
+    "B",             # flake8-bugbear
+    "C4",            # comprehensions
+    "SIM",           # simplify
+    "ARG",           # unused arguments
+    "BLE",           # blind except
+    "RUF",           # ruff-specific
+]
+ignore = ["E501"]  # line length handled by the formatter
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert and may shadow fixtures; CLI subprocess call is fixed/trusted.
+"tests/*" = ["ARG001", "ARG002"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pricewise"]
+
+[tool.mypy]
+# 3.12 assumed for type-checking (numpy>=2.x stubs use 3.12 `type` syntax); the
+# package itself still runs on 3.11+ and uses no 3.12-only language features.
+python_version = "3.12"
+packages = ["pricewise"]
+ignore_missing_imports = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+show_error_codes = true
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = "-ra -q --cov=pricewise --cov-report=term-missing"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["pricewise"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+]

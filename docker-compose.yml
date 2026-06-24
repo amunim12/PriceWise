@@ -1,0 +1,34 @@
+# API + dashboard sharing the trained model via mounted volumes.
+#
+# First train a model so the artifacts exist on the host:
+#     docker compose run --rm api pricewise train
+# then bring the services up:
+#     docker compose up
+
+services:
+  api:
+    build: .
+    image: pricewise:latest
+    command: uvicorn pricewise.api.app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models
+      - ./reports:/app/reports
+      - ./data:/app/data
+      - ./mlruns:/app/mlruns
+    environment:
+      PRICEWISE_MLFLOW__TRACKING_URI: file:/app/mlruns
+
+  dashboard:
+    image: pricewise:latest
+    depends_on:
+      - api
+    command: >
+      streamlit run src/pricewise/dashboard/app.py
+      --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./models:/app/models
+      - ./reports:/app/reports
